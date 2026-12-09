@@ -43,15 +43,27 @@ do
 end
 -- }}}
 
+local theme_assets = require("beautiful.theme_assets")
+
 -- {{{ Variable definitions
 -- Themes define colours, icons, font and wallpapers.
 beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")
+
+-- Override the wallpaper with a generated AwesomeWM branded surface
+beautiful.wallpaper = function(s)
+    return theme_assets.wallpaper(
+        beautiful.bg_normal,
+        beautiful.fg_normal,
+        beautiful.bg_focus,
+        s
+    )
+end
 
 -- Set window gaps (in pixels)
 beautiful.useless_gap = 5
 
 -- This is used later as the default terminal and editor to run.
-terminal = "xterm"
+terminal = "st"
 editor = "vim"
 editor_cmd = terminal .. " -e " .. editor
 
@@ -94,7 +106,7 @@ myawesomemenu = {
 }
 
 mymainmenu = awful.menu({ items = { { "awesome", myawesomemenu, beautiful.awesome_icon },
-									{ "web browser", "chromium" },
+									{ "web browser", "google-chrome" },
                                     { "terminal", terminal }
                                   }
                         })
@@ -222,7 +234,7 @@ awful.screen.connect_for_each_screen(function(s)
     }
 
     -- Create the wibox
-    s.mywibox = awful.wibar({ position = "top", screen = s })
+    s.mywibox = awful.wibar({ position = "bottom", screen = s, ontop =true, })
 
     -- Add widgets to the wibox
     s.mywibox:setup {
@@ -479,7 +491,7 @@ awful.rules.rules = {
                      buttons = clientbuttons,
                      screen = awful.screen.preferred,
                      placement = awful.placement.no_overlap+awful.placement.no_offscreeni,
-		     size_hints_honor = false
+		             size_hints_honor = false
      }
     },
 
@@ -589,4 +601,4 @@ client.connect_signal("focus", function(c) c.border_color = beautiful.border_foc
 client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
 -- }}}
 
-awful.spawn.with_shell("sxhkd")
+awful.spawn.with_shell("sxhkd -c ~/.config/sxhkd/sxhkdrc2")
