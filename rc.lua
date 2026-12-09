@@ -80,17 +80,17 @@ modkey = "Mod4"
 awful.layout.layouts = {
     awful.layout.suit.floating,
     awful.layout.suit.tile,
-    awful.layout.suit.tile.left,
-    awful.layout.suit.tile.bottom,
-    awful.layout.suit.tile.top,
+--    awful.layout.suit.tile.left,
+--    awful.layout.suit.tile.bottom,
+--    awful.layout.suit.tile.top,
     awful.layout.suit.fair,
-    awful.layout.suit.fair.horizontal,
+--    awful.layout.suit.fair.horizontal,
     awful.layout.suit.spiral,
-    awful.layout.suit.spiral.dwindle,
+--    awful.layout.suit.spiral.dwindle,
     awful.layout.suit.max,
-    awful.layout.suit.max.fullscreen,
-    awful.layout.suit.magnifier,
-    awful.layout.suit.corner.nw,
+--    awful.layout.suit.max.fullscreen,
+--    awful.layout.suit.magnifier,
+--    awful.layout.suit.corner.nw,
     -- awful.layout.suit.corner.ne,
     -- awful.layout.suit.corner.sw,
     -- awful.layout.suit.corner.se,
@@ -209,7 +209,7 @@ awful.screen.connect_for_each_screen(function(s)
     set_wallpaper(s)
 
     -- Each screen has its own tag table.
-    awful.tag({ "1", "2", "3", "4", "5", "6", "7", "8", "9" }, s, awful.layout.layouts[1])
+    awful.tag({ "1", "2", "3", "4"}, s, awful.layout.layouts[1])
 
     -- Create a promptbox for each screen
     s.mypromptbox = awful.widget.prompt()
@@ -229,11 +229,61 @@ awful.screen.connect_for_each_screen(function(s)
     }
 
     -- Create a tasklist widget
-    s.mytasklist = awful.widget.tasklist {
-        screen  = s,
-        filter  = awful.widget.tasklist.filter.currenttags,
-        buttons = tasklist_buttons
-    }
+local fallback_icon = beautiful.awesome_icon
+
+s.mytasklist = awful.widget.tasklist {
+    screen  = s,
+    filter  = awful.widget.tasklist.filter.currenttags,
+    buttons = tasklist_buttons,
+    layout  = {
+        spacing = 4,
+        layout  = wibox.layout.fixed.horizontal
+    },
+    widget_template = {
+        {
+            {
+                -- Enforce a consistent square bounding box even if icon is nil
+                {
+                    id     = "clienticon",
+                    widget = awful.widget.clienticon,
+                },
+                {
+                    id     = "fallback_icon",
+                    image  = fallback_icon,
+                    resize = true,
+                    widget = wibox.widget.imagebox,
+                },
+                id     = "icon_stack",
+                layout = wibox.layout.stack,
+            },
+            margins = 4,
+            widget  = wibox.container.margin,
+        },
+        id              = "background_role",
+        forced_width    = 28, -- Matches standard wibar height (24-30px)
+        forced_height   = 28,
+        create_callback = function(self, c, index, objects)
+            local c_icon = self:get_children_by_id("clienticon")[1]
+            local f_icon = self:get_children_by_id("fallback_icon")[1]
+
+            c_icon.client = c
+
+            local function update_icon()
+                if c.icon then
+                    c_icon.visible = true
+                    f_icon.visible = false
+                else
+                    c_icon.visible = false
+                    f_icon.visible = true
+                end
+            end
+
+            update_icon()
+            c:connect_signal("property::icon", update_icon)
+        end,
+        widget          = wibox.container.background,
+    },
+}
 
     -- Create the wibox
     s.mywibox = awful.wibar({ position = "bottom", screen = s, ontop =true, })
@@ -241,22 +291,39 @@ awful.screen.connect_for_each_screen(function(s)
     -- Add widgets to the wibox
     s.mywibox:setup {
         layout = wibox.layout.align.horizontal,
-        { -- Left widgets
-            layout = wibox.layout.fixed.horizontal,
-            mylauncher,
-            s.mytaglist,
-            s.mypromptbox,
-        },
-        s.mytasklist, -- Middle widget
-        { -- Right widgets
-            layout = wibox.layout.fixed.horizontal,
-            wibox.widget.systray(),
-            mytextclock,
+        expand = "outside", -- Forces left and right slots to share equal width so middle stays dead-centre
+        { -- 1. Left slot (layout box anchored to the far left)
             s.mylayoutbox,
+            valign = "center",
+            halign = "left",
+            widget = wibox.container.place,
+        },
+        { -- 2. Middle slot (your main widgets, horizontally & vertically centred)
+            {
+                layout = wibox.layout.fixed.horizontal,
+                spacing = 6,
+                mylauncher,
+                s.mytaglist,
+                s.mypromptbox,
+                s.mytasklist,
+            },
+            valign = "center",
+            halign = "center",
+            widget = wibox.container.place,
+        },
+        { -- 3. Right slot (stays anchored to the far right)
+            {
+                layout = wibox.layout.fixed.horizontal,
+                spacing = 6,
+                mytextclock,
+                wibox.widget.systray(),
+            },
+            valign = "center",
+            halign = "right",
+            widget = wibox.container.place,
         },
     }
 end)
--- }}}
 
 -- {{{ Mouse bindings
 root.buttons(gears.table.join(
@@ -604,3 +671,4 @@ client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_n
 -- }}}
 
 awful.spawn.with_shell("sxhkd -c ~/.config/sxhkd/sxhkdrc2")
+awful.spawn.with_shell("~/.fehbg")
