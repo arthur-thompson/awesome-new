@@ -59,6 +59,8 @@ beautiful.wallpaper = function(s)
     )
 end
 
+beautiful.get().font = "Terminus 9"
+
 -- Set window gaps (in pixels)
 beautiful.useless_gap = 5
 
